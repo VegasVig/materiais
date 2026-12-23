@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,400;0,600;1,900&display=swap" rel="stylesheet">
+<?!= include('Estilo') ?>
+<?!= include('Hero') ?>
+</head>
+<body>
+<form id="login" onsubmit="entrar(event)">
+  <div class="logo">VEGAS<small>VIGILÂNCIA E SEGURANÇA</small></div>
+  <input name="login" placeholder="Usuário" autocomplete="username" required>
+  <input name="senha" type="password" placeholder="Senha" autocomplete="current-password" required>
+  <button class="btn">Entrar</button>
+</form>
+<div id="app" hidden>
+  <aside><div class="logo">VEGAS<small>VIGILÂNCIA E SEGURANÇA</small></div><nav id="menu"></nav><p class="lema">🛡️<br>Segurança em<br>cada detalhe.</p></aside>
+  <main>
+    <header><div><h1 id="ola"></h1><span>Sistema de Controle de Materiais da Vegas</span></div><div class="quem"><span id="hoje"></span><button class="link" onclick="sair()">Sair</button></div></header>
+    <section id="tela"></section>
+    <footer>🛡️ Controle total de materiais e ferramentas, com segurança e transparência.</footer>
+  </main>
+</div>
+<div id="aviso" role="status"></div>
+<?!= include('App') ?>
+</body>
+</html>
