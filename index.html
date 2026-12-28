@@ -129,9 +129,9 @@ const api=async(a,d)=>{try{
  const r=await fetch(URL_APPSCRIPT,{method:'POST',body:JSON.stringify({acao:a,token,d})});
  const j=await r.json();if(!j.ok)throw new Error(j.erro);return j.r
 }catch(e){aviso(e.message);throw e}};
-const PAGINAS={painel:'🏠 Painel Principal',MATERIAIS:'📦 Materiais',FERRAMENTAS:'🔧 Ferramentas',FUNCIONARIOS:'👥 Funcionários',CLIENTES:'🤝 Clientes',CAIXAS_INSTALADORES:'🧰 Caixas de Instaladores',entrega:'🚚 Nova Entrega',historico:'🔍 Histórico de Entregas',relatorios:'📊 Relatórios'};
+const PAGINAS={painel:'🏠 Painel Principal',MATERIAIS:'📦 Materiais',FERRAMENTAS:'🔧 Ferramentas',FUNCIONARIOS:'👥 Funcionários',entrega:'🚚 Nova Entrega',historico:'🔍 Histórico de Entregas',relatorios:'📊 Relatórios'};
 const ITEM=['codigo:Código interno','nome:Nome','categoria:Categoria:Ferramentas|Equipamentos de segurança eletrônica|Materiais de instalação|Cabos e conectores|Materiais elétricos|Equipamentos de rede|Acessórios|Outros','descricao:Descrição','unidade:Unidade','marca:Marca/modelo','serie:Série/patrimônio','situacao:Situação:disponivel|entregue|manutenção|baixado'];
-const CAMPOS={MATERIAIS:ITEM,FERRAMENTAS:ITEM,
+const CAMPOS={
 FUNCIONARIOS:['nome:Nome completo','matricula:CPF ou matrícula','cargo:Cargo/função','setor:Setor','situacao:Situação:ativo|inativo'],
 CLIENTES:['nome:Nome do cliente','cnpj:CNPJ','endereco:Endereço','contrato:Contrato/serviço','situacao:Situação:ativo|inativo'],
 CAIXAS_INSTALADORES:['nome:Nome da caixa','funcionarioId:Instalador:@','situacao:Situação:ativo|inativo']};
@@ -146,20 +146,26 @@ async function entrar(ev){ev.preventDefault();const f=ev.target,b=f.querySelecto
 async function sair(){await api('sair').catch(()=>{});token='';D=null;$('#app').hidden=true;$('#tela').innerHTML='';$('#login').hidden=false}
 async function carregar(){D=await api('dados')}
 function ir(p){$('#menu').innerHTML=Object.entries(PAGINAS).map(([k,v])=>`<button class="${k===p?'on':''}" onclick="ir('${k}')">${v}</button>`).join('');
- if(CAMPOS[p])cadastro(p);else({painel,entrega,historico,relatorios})[p]()}
+ if(p==='MATERIAIS')consulta(p,'Material');else if(p==='FERRAMENTAS')consulta(p,'Ferramenta');else if(CAMPOS[p])cadastro(p);else({painel,entrega,historico,relatorios})[p]()}
 
 function painel(){
  const mes=new Date().toLocaleDateString('sv').slice(0,7);
  const tot={Cliente:0,Caixa:0,'Uso interno':0};D.ITENS_ENTREGAS.forEach(i=>{const e=D.ENTREGAS.find(e=>e.id===i.entregaId);if(e)tot[e.finalidade]+=+i.qtd});
  const s=tot.Cliente+tot.Caixa+tot['Uso interno'],pc=v=>s?Math.round(v/s*100):0,a=pc(tot.Cliente),b=a+pc(tot.Caixa);
  const kpi=(i,n,t,c='')=>`<div class="card kpi ${c}">${i}<div><b>${n}</b><span>${t}</span></div></div>`;
- const atalhos=[['entrega','📦','Nova Entrega de Materiais'],['MATERIAIS','🛠️','Cadastrar Materiais e Ferramentas'],['FUNCIONARIOS','👥','Cadastrar Funcionários'],['CLIENTES','🤝','Cadastrar Clientes'],['CAIXAS_INSTALADORES','🧰','Cadastrar Caixas de Instaladores'],['historico','🧾','Consultar Histórico'],['relatorios','📈','Relatórios']];
+ const atalhos=[['entrega','📦','Nova Entrega de Materiais'],['MATERIAIS','📦','Consultar Materiais'],['FERRAMENTAS','🔧','Consultar Ferramentas'],['FUNCIONARIOS','👥','Cadastrar Funcionários'],['historico','🧾','Consultar Histórico'],['relatorios','📈','Relatórios']];
  $('#tela').innerHTML=`<div class="hero"><div class="logo">VEGAS<small>VIGILÂNCIA E SEGURANÇA</small></div><p>TECNOLOGIA • PROTEÇÃO • TRANQUILIDADE</p></div>
- <div class="grade">${kpi('📦',D.MATERIAIS.length,'Materiais cadastrados')}${kpi('🔧',D.FERRAMENTAS.length,'Ferramentas cadastradas')}${kpi('✅',D.ENTREGAS.filter(e=>e.data.startsWith(mes)).length,'Entregas no mês')}</div>
+ <div class="grade">${kpi('📦',entregues('Material').length,'Entregas de materiais')}${kpi('🔧',entregues('Ferramenta').length,'Entregas de ferramentas')}${kpi('✅',D.ENTREGAS.filter(e=>e.data.startsWith(mes)).length,'Entregas no mês')}</div>
  <div class="grade atalhos">${atalhos.map(([p,i,t])=>`<button class="atalho" onclick="ir('${p}')"><i>${i}</i>${t}</button>`).join('')}</div>
  <div class="grade" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">
  <div class="card"><h2>Últimas entregas</h2>${tabela(['Data/Hora','Funcionário','Destino'],D.ENTREGAS.slice(-5).reverse().map(e=>[e.data.slice(0,16),e.funcionario,e.destino]))}</div>
- <div class="card"><h2>Materiais por destino</h2><div class="pizza" style="--p:conic-gradient(#0a8cff 0 ${a}%,#6757f5 0 ${b}%,${s?'#2fc46b':'#213550'} 0)"></div>🔵 Clientes ${a}%<br>🟣 Caixas ${pc(tot.Caixa)}%<br>🟢 Uso interno ${pc(tot['Uso interno'])}%</div></div>`}
+ <div class="card"><h2>Materiais por destino</h2><div class="pizza" style="--p:conic-gradient(#0a8cff 0 ${a}%,#6757f5 0 ${b}%,${s?'#2fc46b':'#213550'} 0)"></div>🔵 OS / serviço ${a}%<br>🟣 Caixas ${pc(tot.Caixa)}%<br>🟢 Uso interno ${pc(tot['Uso interno'])}%</div></div>`}
+
+const tipoDe=i=>i.tipo||(i.codigo==='Ferramenta'||D.FERRAMENTAS.some(f=>f.id===i.itemId)?'Ferramenta':'Material');
+const entregues=tipo=>D.ITENS_ENTREGAS.filter(i=>tipoDe(i)===tipo);
+function consulta(p,tipo){
+ const linhas=entregues(tipo).map(i=>{const e=D.ENTREGAS.find(e=>e.id===i.entregaId)||{};return[i.nome,i.qtd,e.funcionario,e.destino,(e.data||'').slice(0,16)]}).reverse();
+ $('#tela').innerHTML=`<div class="card"><h2>${PAGINAS[p]} entregues</h2><input placeholder="Pesquisar ${tipo.toLowerCase()}, funcionário ou OS" oninput="filtrar(this.value)">${tabela([tipo,'Qtd.','Funcionário','Destino','Data/Hora'],linhas)}</div>`}
 
 function cadastro(t,id){
  const r=D[t].find(x=>x.id===id)||{};
@@ -185,27 +191,26 @@ function entrega(){
  carrinho=[];opId=Date.now()+'-'+Math.random();
  $('#tela').innerHTML=`<div id="passo1" class="card"><h2>Nova entrega</h2><div class="campos">
  <label>Funcionário<select id="func" onchange="destino()">${opcoes(D.FUNCIONARIOS.filter(x=>x.situacao==='ativo'))}</select></label>
- <label>Finalidade<select id="fin" onchange="destino()"><option>Cliente</option><option>Caixa</option><option>Uso interno</option></select></label></div><div id="dest" class="campos"></div>
- <div class="campos"><label>Material/ferramenta<select id="it">${opcoes(itens().filter(x=>x.situacao==='disponivel'),'',x=>`${x.codigo} - ${x.nome} ${x.serie}`)}</select></label><label>Quantidade entregue<input id="q" type="number" min="0.01" step="any" value="1"></label><label>Observação do item<input id="oi"></label></div>
- <button class="btn" onclick="adicionar()">Adicionar item</button><div id="lista"></div><label>Observações gerais<textarea id="obs"></textarea></label><br><button class="btn" onclick="conferir()">Conferir e assinar</button></div><div id="passo2"></div>`;destino()}
+ <label>Finalidade<select id="fin" onchange="destino()"><option value="Cliente">OS / serviço</option><option value="Caixa">Caixa do funcionário</option><option>Uso interno</option></select></label></div><div id="dest" class="campos"></div>
+ ${['Material','Ferramenta'].map(t=>`<div class="campos"><label>${t}<input id="n${t}" placeholder="Escreva qual ${t.toLowerCase()}"></label><label>Quantidade entregue<input id="q${t}" type="number" min="0.01" step="any" value="1"></label><button class="btn" onclick="adicionar('${t}')">Adicionar ${t.toLowerCase()}</button></div>`).join('')}<div id="lista"></div><label>Observações gerais<textarea id="obs"></textarea></label><br><button class="btn" onclick="conferir()">Conferir e assinar</button></div><div id="passo2"></div>`;destino()}
 function destino(){
- const f=$('#func').value,fin=$('#fin').value,cx=D.CAIXAS_INSTALADORES.find(c=>c.funcionarioId===f&&c.situacao==='ativo');
- $('#dest').innerHTML=fin==='Cliente'?`<label>Cliente<select id="cli">${opcoes(D.CLIENTES.filter(x=>x.situacao==='ativo'))}</select></label><label>OS / serviço<input id="os"></label>`:fin==='Caixa'?(cx?`<label>Tipo<select id="tipo"><option>reposição</option><option>complemento</option><option>substituição</option></select></label><div><b>${esc(cx.nome)}</b><br><span class="suave">${D.ITENS_CAIXAS.filter(i=>i.caixaId===cx.id).map(i=>esc(i.atual+'x '+i.nome)).join(', ')||'Caixa vazia'}</span></div>`:'<p class="suave">Selecione um funcionário que tenha caixa ativa.</p>'):''}
-function adicionar(){const x=itens().find(i=>i.id===$('#it').value),q=+$('#q').value;
- if(!x||!(q>0))return aviso('Selecione o item e a quantidade.');if(carrinho.some(c=>c.itemId===x.id))return aviso('Item já adicionado.');
- carrinho.push({itemId:x.id,codigo:x.codigo,nome:x.nome,qtd:q,unidade:x.unidade,obs:$('#oi').value});listar()}
-function listar(){$('#lista').innerHTML=tabela(['Código','Nome','Qtd.','Unidade','Obs.'],carrinho.map(c=>[c.codigo,c.nome,c.qtd,c.unidade,c.obs]),carrinho.map(c=>c.itemId))+'<span class="suave">Toque em um item para remover.</span>';
+ const fin=$('#fin').value;
+ $('#dest').innerHTML=fin==='Cliente'?`<label>Número da OS / serviço<input id="os"></label>`:fin==='Caixa'?`<label>Tipo<select id="tipo"><option>reposição</option><option>complemento</option><option>substituição</option></select></label>`:''}
+function adicionar(tipo){const nome=$('#n'+tipo).value.trim(),q=+$('#q'+tipo).value;
+ if(!nome||!(q>0))return aviso('Escreva o nome e a quantidade.');
+ carrinho.push({itemId:Date.now()+'-'+Math.random(),tipo,codigo:tipo,nome,qtd:q,unidade:'',obs:''});$('#n'+tipo).value='';$('#q'+tipo).value=1;listar()}
+function listar(){$('#lista').innerHTML=tabela(['Tipo','Nome','Qtd.'],carrinho.map(c=>[c.tipo,c.nome,c.qtd]),carrinho.map(c=>c.itemId))+'<span class="suave">Toque em um item para remover.</span>';
  document.querySelectorAll('#lista tr[data-id]').forEach(tr=>tr.onclick=()=>{carrinho=carrinho.filter(c=>c.itemId!==tr.dataset.id);listar()})}
 
 function conferir(){
  const f=D.FUNCIONARIOS.find(x=>x.id===$('#func').value),fin=$('#fin').value;
  if(!f||!carrinho.length)return aviso('Selecione o funcionário e adicione itens.');
- const cli=D.CLIENTES.find(c=>c.id===$('#cli')?.value),cx=D.CAIXAS_INSTALADORES.find(c=>c.funcionarioId===f.id&&c.situacao==='ativo');
- if(fin==='Cliente'&&!cli)return aviso('Selecione o cliente.');if(fin==='Caixa'&&!cx)return aviso('Funcionário sem caixa ativa.');
- const d={funcionarioId:f.id,finalidade:fin,clienteId:cli?.id,os:$('#os')?.value||'',tipo:$('#tipo')?.value||'',obs:$('#obs').value,itens:carrinho,opId};
+ const os=($('#os')?.value||'').trim(),cx=D.CAIXAS_INSTALADORES.find(c=>c.funcionarioId===f.id&&c.situacao==='ativo');
+ if(fin==='Cliente'&&!os)return aviso('Escreva o número da OS / serviço.');
+ const d={funcionarioId:f.id,finalidade:fin,os,tipo:$('#tipo')?.value||'',obs:$('#obs').value,itens:carrinho,opId};
  $('#passo1').hidden=true;
- $('#passo2').innerHTML=`<div class="card"><h2>Termo de recebimento</h2><p>Funcionário: <b>${esc(f.nome)}</b><br>Data: ${new Date().toLocaleString('pt-BR')}<br>Responsável: ${esc(usuario)}<br>Finalidade: ${fin} ${esc(d.tipo)} — ${esc(cli?.nome||(fin==='Caixa'?cx.nome:''))} ${esc(d.os)}<br>Observações: ${esc(d.obs)}</p>
- ${tabela(['Código','Item','Qtd.','Unidade','Obs.'],carrinho.map(c=>[c.codigo,c.nome,c.qtd,c.unidade,c.obs]))}
+ $('#passo2').innerHTML=`<div class="card"><h2>Termo de recebimento</h2><p>Funcionário: <b>${esc(f.nome)}</b><br>Data: ${new Date().toLocaleString('pt-BR')}<br>Responsável: ${esc(usuario)}<br>Finalidade: ${fin==='Cliente'?'OS / serviço '+esc(os):fin==='Caixa'?'Caixa do funcionário ('+esc(d.tipo)+')'+(cx?' — '+esc(cx.nome):''):'Uso interno'}<br>Observações: ${esc(d.obs)}</p>
+ ${tabela(['Tipo','Item','Qtd.'],carrinho.map(c=>[c.tipo,c.nome,c.qtd]))}
  <p style="margin:14px 0">"Declaro que recebi os materiais, equipamentos e/ou ferramentas relacionados neste documento, conferi os itens e as respectivas quantidades e confirmo o recebimento nesta data, assumindo a responsabilidade pela guarda e utilização adequada dos itens recebidos, conforme as normas e procedimentos internos da empresa."</p>
  <b>Assine abaixo com o dedo ou o mouse</b><span class="dica suave">Vire o celular de lado para ter mais espaço.</span><canvas id="ass" width="900" height="300"></canvas>
  <button class="btn" id="fim">Finalizar entrega</button> <button class="link" onclick="limpar()">Limpar assinatura</button> <button class="link" id="volta">Voltar e corrigir</button></div>`;
