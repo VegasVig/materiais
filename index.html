@@ -55,12 +55,50 @@ footer{margin-top:18px;padding:18px;border:1px solid var(--borda);border-radius:
 #login [name=login]{left:37.74%;top:41.23%;width:25.84%;height:6.59%}
 #login [name=senha]{left:37.74%;top:50.37%;width:25.84%;height:6.70%}
 #login .btn{left:37.74%;top:59.94%;width:25.84%;height:7.76%}
-@media(max-width:800px),(orientation:portrait){
+@media(max-width:800px),(orientation:portrait),(max-height:500px){
 #login{background:linear-gradient(#030812cc,#030812ee),var(--login) 80% center/cover}
 #login .palco{width:min(90vw,360px);aspect-ratio:auto;background:none;display:grid;gap:12px}
 #login .palco .logo{display:block}
 #login input,#login .btn{position:static;width:100%;height:50px;font-size:16px;opacity:1!important;border-radius:8px}
 #login input{padding:0 14px}
+}
+</style>
+
+<style>
+/* ===== Celular ===== */
+@media(max-width:800px),(orientation:portrait),(max-height:500px){#login [name]{width:100%;height:50px}}
+.dica{display:none}
+@media screen and (max-width:800px),screen and (max-height:500px) and (pointer:coarse){
+#login{min-height:100dvh;padding:24px 0}
+#app{display:block}
+aside{padding:12px 8px;border-right:0;border-bottom:1px solid var(--borda)}
+aside .logo{font-size:30px}aside .lema{display:none}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0;overflow:visible}
+nav button{width:100%;min-height:54px;padding:6px 2px;text-align:center;white-space:normal;font-size:11px;line-height:1.25;border:1px solid var(--borda);border-radius:8px}
+nav button.on{border-color:var(--azul)}
+main{padding:12px}
+h1{font-size:19px}
+.quem{width:100%;justify-content:space-between;gap:8px;font-size:12px}
+.link{min-height:44px;padding:0 6px}
+.hero{height:150px;padding-left:16px}.hero .logo{font-size:42px}.hero .logo small{font-size:10px}.hero p{font-size:9px;letter-spacing:1px}
+.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grade[style]{grid-template-columns:minmax(0,1fr)!important}
+.card{padding:14px}
+.kpi{flex-direction:column;align-items:flex-start;gap:4px;font-size:24px}.kpi b{font-size:24px}
+.atalho{min-height:104px;padding:12px 8px;font-size:13px}.atalho i{font-size:28px}
+.campos{grid-template-columns:minmax(0,1fr)}
+input,select,textarea{font-size:16px;min-height:46px;min-width:0}
+.btn{width:100%;min-height:48px;margin-top:8px}
+/* cada linha da tabela vira um cartão */
+.tab{overflow:visible}
+.tab table,.tab tbody,.tab tr,.tab td{display:block;width:100%}
+.tab tr:first-child{display:none}
+.tab tr{border:1px solid var(--borda);border-radius:8px;padding:6px 10px;margin-top:8px}
+.tab td{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
+.tab td[data-l]::before{content:attr(data-l);color:var(--suave);text-align:left;overflow-wrap:normal}
+canvas{height:auto;aspect-ratio:3/1}
+.dica{display:block;font-size:12px}
+#aviso{left:12px;right:12px;max-width:none}
 }
 </style>
 </head>
@@ -100,7 +138,7 @@ CAIXAS_INSTALADORES:['nome:Nome da caixa','funcionarioId:Instalador:@','situacao
 
 const opcoes=(lista,sel,rot=x=>x.nome)=>'<option value="">Selecione</option>'+lista.map(x=>`<option value="${esc(x.id??x)}" ${(x.id??x)===sel?'selected':''}>${esc(x.id?rot(x):x)}</option>`).join('');
 const itens=()=>D.MATERIAIS.concat(D.FERRAMENTAS);
-const tabela=(cab,linhas,ids=[])=>`<div class="tab"><table><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr>${linhas.map((l,i)=>`<tr ${ids[i]?`data-id="${ids[i]}"`:''}>${l.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')||'<tr><td>Nenhum registro ainda.</td></tr>'}</table></div>`;
+const tabela=(cab,linhas,ids=[])=>`<div class="tab"><table><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr>${linhas.map((l,i)=>`<tr ${ids[i]?`data-id="${ids[i]}"`:''}>${l.map((c,j)=>`<td data-l="${cab[j]}">${esc(c)}</td>`).join('')}</tr>`).join('')||'<tr><td>Nenhum registro ainda.</td></tr>'}</table></div>`;
 
 async function entrar(ev){ev.preventDefault();const f=ev.target,b=f.querySelector('button');b.disabled=true;
  try{const r=await api('login',{login:f.login.value,senha:f.senha.value});token=r.token;usuario=r.nome;f.reset();f.hidden=true;$('#app').hidden=false;
@@ -170,7 +208,7 @@ function conferir(){
  $('#passo2').innerHTML=`<div class="card"><h2>Termo de recebimento</h2><p>Funcionário: <b>${esc(f.nome)}</b><br>Data: ${new Date().toLocaleString('pt-BR')}<br>Responsável: ${esc(usuario)}<br>Finalidade: ${fin} ${esc(d.tipo)} — ${esc(cli?.nome||(fin==='Caixa'?cx.nome:''))} ${esc(d.os)}<br>Observações: ${esc(d.obs)}</p>
  ${tabela(['Código','Item','Qtd.','Unidade','Obs.'],carrinho.map(c=>[c.codigo,c.nome,c.qtd,c.unidade,c.obs]))}
  <p style="margin:14px 0">"Declaro que recebi os materiais, equipamentos e/ou ferramentas relacionados neste documento, conferi os itens e as respectivas quantidades e confirmo o recebimento nesta data, assumindo a responsabilidade pela guarda e utilização adequada dos itens recebidos, conforme as normas e procedimentos internos da empresa."</p>
- <b>Assine abaixo com o dedo ou o mouse</b><canvas id="ass" width="900" height="300"></canvas>
+ <b>Assine abaixo com o dedo ou o mouse</b><span class="dica suave">Vire o celular de lado para ter mais espaço.</span><canvas id="ass" width="900" height="300"></canvas>
  <button class="btn" id="fim">Finalizar entrega</button> <button class="link" onclick="limpar()">Limpar assinatura</button> <button class="link" id="volta">Voltar e corrigir</button></div>`;
  const c=$('#ass'),g=c.getContext('2d');let desenhando=false;limpar();
  const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
